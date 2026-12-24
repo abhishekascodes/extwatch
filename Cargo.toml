@@ -16,7 +16,7 @@ keywords = ["security", "browser-extension", "crx", "ast", "supply-chain"]
 categories = ["command-line-utilities", "development-tools", "parser-implementations"]
 
 [workspace.dependencies]
-oxc_allocator = "0.56"
+oxc_allocator = "0.69"
 oxc_ast = "0.56"
 oxc_parser = "0.56"
 oxc_span = "0.56"
