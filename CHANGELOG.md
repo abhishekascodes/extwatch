@@ -2,6 +2,12 @@
 
 All notable changes to `extwatch` are documented in this file.
 
+## [1.0.0] - 2026-12-24
+
+### Changed
+- Consolidated licensing to a single root `LICENSE` file (MIT) so GitHub and downstream registries detect `MIT` cleanly.
+- Stabilized CLI commands (`scan`, `inspect`, `baseline`, `diff`, `explain`, `stats`), rule IDs (`EW000`–`EW230`), and SARIF 2.1.0 output format for the first stable release.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

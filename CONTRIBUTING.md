@@ -15,4 +15,4 @@ Contributions are welcome — especially new browser profile paths, manifest per
 5. Open a pull request explaining the change and any risk-score or false-positive impact.
 
 ## License
-By contributing, you agree that your contributions will be dual-licensed under **MIT OR Apache-2.0**.
+By contributing, you agree that your contributions will be licensed under the **MIT License**.

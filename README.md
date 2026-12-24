@@ -81,4 +81,4 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for trust boundaries and in-scope vulnera
 
 ## License
 
-Dual-licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT License](LICENSE-MIT) at your option.
+[MIT License](LICENSE)

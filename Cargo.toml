@@ -6,10 +6,10 @@ members = [
 ]
 
 [workspace.package]
-version = "0.2.0"
+version = "1.0.0"
 edition = "2021"
 rust-version = "1.80"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 authors = ["Abhishek <abhishekascodes@gmail.com>"]
 repository = "https://github.com/abhishekascodes/extwatch"
 keywords = ["security", "browser-extension", "crx", "ast", "supply-chain"]
