@@ -22,7 +22,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: github/codeql-action/init@b56ba49b26e50535fa1e7f7db0f4f7b4bf65d80d # v3
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3
         with:
           languages: rust
 
