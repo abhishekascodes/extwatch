@@ -6,9 +6,14 @@
 
 **Audit browser extensions offline and see what changed after an update.**
 
-A browser extension can gain new permissions or change its JavaScript between visits.
-Save a baseline with `extwatch baseline`, then run `extwatch diff extwatch-baseline.json`
-after an update to see changes in permissions, domains, code patterns and file hashes.
+Browser extensions can update silently. A change that looks like a routine bug fix
+can also introduce a request for cookie access or a connection to a new domain.
+
+extwatch is an MIT-licensed Rust CLI. Save a local snapshot with `extwatch baseline`,
+then run `extwatch diff extwatch-baseline.json` after an update. The report shows
+new permissions, domains and JavaScript calls alongside changes to file hashes.
+
+[Download v1.0.0](https://github.com/abhishekascodes/extwatch/releases/tag/v1.0.0) · [Try a sample update](#try-it-without-a-browser-profile) · [Maintenance and roadmap](#maintenance-and-roadmap) · [Threat model](THREAT_MODEL.md)
 
 - **Local inspection.** Read profiles for Chrome, Edge, Brave, Chromium, Vivaldi and Firefox without modifying them. Scans make no network requests and never run extension JavaScript.
 - **Package review.** Inspect an unpacked folder, CRX, XPI or ZIP. The reader checks archive paths and limits decompressed sizes. It does not authenticate publisher signatures.
@@ -51,16 +56,59 @@ tar -xzf $file
 
 ## Try it without a browser profile
 
-From a checkout of this repository with stable Rust installed, compare the two synthetic fixtures.
+The [baseline regression test](crates/extwatch-core/tests/integration_tests.rs)
+treats two synthetic extensions as successive versions of the same installation.
+The [first version](tests/fixtures/benign_ext) asks for storage access.
+The [update](tests/fixtures/suspicious_ext) adds three changes worth reviewing.
+
+| Change | What to investigate |
+| --- | --- |
+| Requests `cookies` and access to all sites | Does the extension need that access for its stated purpose? |
+| References `collector.example.net` | What data could the extension send to this new domain? |
+| Calls `eval()` | Where does the code being evaluated come from? |
+
+These are static findings. A domain in the code alone cannot establish that a request was sent.
+Run the comparison and inspect the two versions separately from a checkout with stable Rust installed.
 
 ```bash
+cargo test --locked -p extwatch-core --test integration_tests baseline_diff_flags_silent_update_drift -- --exact
 cargo run --locked -p extwatch-cli -- inspect tests/fixtures/benign_ext --format json
 cargo run --locked -p extwatch-cli -- inspect tests/fixtures/suspicious_ext --format sarif --fail-on high
 ```
 
-The first command reports a risk score of 0. The second reports findings including
+The test checks that the diff flags new permissions, domains and JavaScript calls.
+The first inspection reports a risk score of 0. The second reports findings including
 `EW201` and exits with status 1 because a finding reaches the threshold. Without
 `--fail-on`, findings alone do not fail an inspection. Check stderr for input errors.
+
+## Maintenance and roadmap
+
+I’m [Abhishek A S](https://github.com/abhishekascodes), the creator and sole maintainer of extwatch.
+I shipped v1.0.0 at 18, working independently from India without project funding.
+I write the parsers, review the patches and ship the binaries. That includes
+keeping detection rules and profile paths current across six browsers on Linux,
+macOS and Windows.
+
+I used Codex to help [repair the release workflow](https://github.com/abhishekascodes/extwatch/commit/e2910e09bf377514e8c27f79a80a5d6ae5985c7a)
+and [add six regression tests](https://github.com/abhishekascodes/extwatch/commit/7d1b1cef2459444c4be64a530d120ba893f348b9).
+The [v1.0.0 release run](https://github.com/abhishekascodes/extwatch/actions/runs/51589967358)
+tested the tagged source, built all three packages and published SHA-256 checksums.
+
+### Where help matters most
+
+- [Fuzz the parsers (#11)](https://github.com/abhishekascodes/extwatch/issues/11). Exercise the CRX3, ZIP and JavaScript readers with varied inputs and keep small regression cases for failures.
+- [Reduce false positives (#19)](https://github.com/abhishekascodes/extwatch/issues/19). Add benign examples that show when a legitimate extension needs sensitive permissions.
+- [Expand profile discovery (#13)](https://github.com/abhishekascodes/extwatch/issues/13). Test Firefox and Chromium profile paths for Flatpak and Snap installations.
+
+As the only maintainer, I want a second review of changes that handle untrusted
+archives and scripts. I plan to use Codex for that review and the OpenAI API to
+summarize CI failures, triage public issues and draft release notes. These tools
+are for repository maintenance. The scanner stays offline.
+
+[Full roadmap](https://github.com/abhishekascodes/extwatch/issues) · [Contributing](CONTRIBUTING.md) · [Report a vulnerability privately](SECURITY.md)
+
+I also maintain [POLARIS-V4](https://github.com/abhishekascodes/POLARIS-V4), a multi-agent
+governance benchmark with a 54-episode public dataset and a Python command to recompute the summary.
 
 ## GitHub Actions
 
