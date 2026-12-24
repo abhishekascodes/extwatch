@@ -102,3 +102,56 @@ fn ast_detects_new_function_and_string_timeout() {
     assert!(rules.contains("EW202"));
     assert!(rules.contains("EW204"));
 }
+
+#[test]
+fn ast_detects_dom_and_postmessage_and_proxy_sinks() {
+    let code = r#"
+        window.postMessage("secret", "*");
+        document.write("<b>x</b>");
+        el.innerHTML = data;
+        chrome.proxy.settings.set({ value: {} });
+    "#;
+    let res = analyze_js(code, "sinks.js");
+    let rules: BTreeSet<&str> = res.findings.iter().map(|f| f.rule_id.as_str()).collect();
+    assert!(rules.contains("EW212"));
+    assert!(rules.contains("EW213"));
+    assert!(rules.contains("EW214"));
+    assert!(rules.contains("EW215"));
+}
+
+#[test]
+fn localized_manifest_name_resolves_from_locales() {
+    let mut files = std::collections::BTreeMap::new();
+    files.insert(
+        "_locales/en/messages.json".to_string(),
+        br#"{"appName":{"message":"My Localized Extension"}}"#.to_vec(),
+    );
+    let resolved = extwatch_core::manifest::resolve_localized_name("__MSG_appName__", Some("en"), &files);
+    assert_eq!(resolved, "My Localized Extension");
+}
+
+#[test]
+fn allowlist_suppresses_specific_rule_and_recomputes_score() {
+    let mut audit = inspect_path(&fixture("suspicious_ext"), None, None, Some("ext123".into())).unwrap();
+    let before_score = audit.risk_score;
+    let al = extwatch_core::allowlist::Allowlist {
+        suppressed_extensions: BTreeSet::new(),
+        suppressed_rules: ["EW020".to_string()].into_iter().collect(),
+        suppressed_extension_rules: vec![extwatch_core::allowlist::ExtensionRuleSuppression {
+            extension_id: "ext123".into(),
+            rule_id: "EW201".into(),
+            reason: "fixture test".into(),
+        }],
+    };
+    assert!(al.apply(&mut audit));
+    assert!(audit.findings.iter().all(|f| f.rule_id != "EW020" && f.rule_id != "EW201"));
+    assert!(audit.risk_score <= before_score);
+}
+
+#[test]
+fn rules_catalog_lookup_works() {
+    let r = extwatch_core::rules::lookup_rule("ew201").expect("EW201 exists");
+    assert_eq!(r.id, "EW201");
+    assert_eq!(r.cwe, "CWE-95");
+    assert!(extwatch_core::rules::RULES.len() >= 20);
+}

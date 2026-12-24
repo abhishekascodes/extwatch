@@ -23,6 +23,16 @@ extwatch inspect path/to/extension.crx --format sarif --fail-on high
 # Capture a cryptographic baseline and detect silent-update drift later
 extwatch baseline --output extwatch-baseline.json
 extwatch diff extwatch-baseline.json
+
+# Print aggregate posture stats across local browser extensions
+extwatch stats
+
+# Explain a detection rule with CWE mapping and remediation
+extwatch explain EW201
+extwatch explain --all
+
+# Suppress known-legitimate findings with a JSON allowlist
+extwatch scan --allowlist allowlist.json
 ```
 
 ## Build from Source
@@ -56,6 +66,10 @@ See [THREAT_MODEL.md](THREAT_MODEL.md) for trust boundaries and in-scope vulnera
 | `EW204` | High | String argument passed to `setTimeout` / `setInterval` |
 | `EW210` | Medium | Browser cookie read (`cookies.get` / `cookies.getAll`) |
 | `EW211` | Medium | Dynamic script injection (`scripting.executeScript` / `tabs.executeScript`) |
+| `EW212` | Medium | Wildcard `postMessage(..., "*")` targetOrigin |
+| `EW213` | Medium | Legacy DOM injection via `document.write()` / `document.writeln()` |
+| `EW214` | Low | Raw HTML sink via `innerHTML` / `outerHTML` assignment |
+| `EW215` | High | High-privilege `chrome.management` or `chrome.proxy` API call |
 | `EW220` | High | Correlated cookie/storage read + outbound network sink in the same script |
 | `EW230` | Medium | Heavy hex-escaped string literals (obfuscation heuristic) |
 

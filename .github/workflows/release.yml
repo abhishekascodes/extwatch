@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  build:
+    name: Release (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: extwatch
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: extwatch
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: extwatch.exe
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }} -p extwatch-cli
+
+      - name: Package archive & SHA-256
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/
+          ARCHIVE="extwatch-${{ github.ref_name }}-${{ matrix.target }}.tar.gz"
+          tar -czf "$ARCHIVE" -C dist "${{ matrix.bin }}"
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@c062e08bd532815e2082a85e87e3efb3c3e31567 # v2
+        with:
+          files: |
+            *.tar.gz
+            *.tar.gz.sha256

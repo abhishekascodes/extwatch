@@ -219,6 +219,40 @@ impl<'a, 'b> Walker<'a, 'b> {
                         );
                     }
                 }
+                "postMessage" | "window.postMessage" => {
+                    if let Some(Argument::StringLiteral(s)) = call.arguments.get(1) {
+                        if s.value.as_str() == "*" {
+                            self.push_sink(
+                                "EW212",
+                                Severity::Medium,
+                                "postMessage(*)",
+                                "postMessage uses wildcard '*' targetOrigin.",
+                                offset,
+                            );
+                        }
+                    }
+                }
+                "document.write" | "document.writeln" => {
+                    self.push_sink(
+                        "EW213",
+                        Severity::Medium,
+                        &name,
+                        "Legacy DOM write API can introduce XSS if passed untrusted data.",
+                        offset,
+                    );
+                }
+                "chrome.management.setEnabled"
+                | "chrome.management.uninstall"
+                | "chrome.proxy.settings.set"
+                | "browser.proxy.settings.set" => {
+                    self.push_sink(
+                        "EW215",
+                        Severity::High,
+                        &name,
+                        "High-privilege API can disable extensions or alter browser proxy settings.",
+                        offset,
+                    );
+                }
                 _ => {}
             }
         }
@@ -456,7 +490,21 @@ impl<'a, 'b> Walker<'a, 'b> {
                     }
                 }
             }
-            Expression::AssignmentExpression(a) => self.visit_expression(&a.right),
+            Expression::AssignmentExpression(a) => {
+                if let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(m) = &a.left {
+                    let prop = m.property.name.as_str();
+                    if prop == "innerHTML" || prop == "outerHTML" {
+                        self.push_sink(
+                            "EW214",
+                            Severity::Low,
+                            prop,
+                            "Raw HTML assignment sink; ensure input is sanitized or use textContent.",
+                            a.span.start,
+                        );
+                    }
+                }
+                self.visit_expression(&a.right);
+            }
             Expression::ConditionalExpression(c) => {
                 self.visit_expression(&c.test);
                 self.visit_expression(&c.consequent);

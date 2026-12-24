@@ -1,3 +1,4 @@
+pub mod allowlist;
 pub mod ast;
 pub mod crx;
 pub mod diff;
@@ -6,6 +7,7 @@ pub mod manifest;
 pub mod model;
 pub mod profiles;
 pub mod report;
+pub mod rules;
 
 use crate::error::{ExtwatchError, Result};
 use crate::model::{ExtensionAudit, Finding, ScanReport, Severity};
@@ -47,8 +49,9 @@ pub fn inspect_path(
                 Err(_) => continue,
             };
             let is_manifest = rel == "manifest.json";
+            let is_locale = rel.starts_with("_locales/") && rel.ends_with("/messages.json");
             let is_js = is_script_file(&rel);
-            if !is_manifest && !is_js {
+            if !is_manifest && !is_locale && !is_js {
                 continue;
             }
             if is_js {
@@ -123,7 +126,11 @@ fn audit_file_map(
     if let Some(manifest_bytes) = files.get("manifest.json") {
         match manifest::analyze_manifest(manifest_bytes) {
             Ok(m) => {
-                audit.name = m.name;
+                audit.name = manifest::resolve_localized_name(
+                    &m.name,
+                    m.default_locale.as_deref(),
+                    &files,
+                );
                 audit.version = m.version;
                 audit.manifest_version = m.manifest_version;
                 audit.permissions = m.permissions;

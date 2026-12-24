@@ -2,6 +2,16 @@
 
 All notable changes to `extwatch` are documented in this file.
 
+## [0.2.0] - 2026-12-24
+
+### Added
+- Localized `__MSG_*__` manifest name resolution from `_locales/<locale>/messages.json`.
+- Structured rules catalog (`src/rules.rs`) with CWE IDs and remediation guidance + `extwatch explain` subcommand.
+- `extwatch stats` aggregate security posture summary (browsers, risk counts, top rules, top outbound domains).
+- JSON allowlist suppression support (`--allowlist`) for reducing false positives on high-privilege legitimate tools.
+- Additional AST checks: `EW212` (wildcard `postMessage`), `EW213` (`document.write`), `EW214` (`innerHTML`/`outerHTML`), and `EW215` (`management`/`proxy` API calls).
+- Cross-platform Release workflow (`.github/workflows/release.yml`) producing Linux, macOS, and Windows `.tar.gz` archives + SHA-256 checksums.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
