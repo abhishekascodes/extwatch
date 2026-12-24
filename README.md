@@ -1,14 +1,92 @@
 # extwatch
 
-**Offline, zero-network cross-browser extension security auditor, JavaScript AST analyzer, and silent-update diff guard.**
+[![CI](https://github.com/abhishekascodes/extwatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abhishekascodes/extwatch/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/abhishekascodes/extwatch/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/abhishekascodes/extwatch/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/abhishekascodes/extwatch)](https://github.com/abhishekascodes/extwatch/releases/latest)
 
-Browser extensions run inside authenticated sessions with access to cookies, SaaS tokens, clipboards, and every URL you visit — and unlike npm or PyPI dependencies, they silently auto-update with no lockfile or code diff. `extwatch` audits installed extensions across **Chrome, Edge, Brave, Chromium, Vivaldi, and Firefox** in read-only mode, inspects bundled JavaScript with `oxc_parser` AST analysis (never regex over comments), and catches silent-update drift between cryptographic baselines.
+**Audit browser extensions offline and see what changed after an update.**
 
-- **Zero network calls** — strictly offline, no cloud uploads, no store scraping.
-- **Strictly read-only** — never modifies browser profiles or executes extension JavaScript.
-- **Untrusted-input hardened** — CRX3 `Cr24` validation, ZIP64 polyglot checks, Zip Slip path blocking, and per-entry/total decompression limits.
-- **Real AST analysis** — powered by `oxc_parser` (ignores comments and dead text; flags `eval`, `new Function`, `importScripts`, timer-string eval, cookie/storage reads paired with outbound network sinks, and obfuscated string arrays).
-- **CI-native outputs** — `text`, `json`, `markdown`, and `sarif` (2.1.0), plus a composite GitHub Action.
+A browser extension can gain new permissions or change its JavaScript between visits.
+Save a baseline with `extwatch baseline`, then run `extwatch diff extwatch-baseline.json`
+after an update to see changes in permissions, domains, code patterns and file hashes.
+
+- **Local inspection.** Read profiles for Chrome, Edge, Brave, Chromium, Vivaldi and Firefox without modifying them. Scans make no network requests and never run extension JavaScript.
+- **Package review.** Inspect an unpacked folder, CRX, XPI or ZIP. The reader checks archive paths and limits decompressed sizes. It does not authenticate publisher signatures.
+- **Code analysis.** Use JavaScript syntax trees from `oxc_parser` to flag calls such as `eval()` and distinguish them from comments.
+- **CI integration.** Export JSON, Markdown or SARIF 2.1.0 and set a severity threshold for automated checks.
+
+## Install v1.0.0
+
+Download the archive for your platform and its adjacent `.sha256` file from the
+[v1.0.0 release](https://github.com/abhishekascodes/extwatch/releases/tag/v1.0.0).
+Keep both files in the same directory. Verify the archive before extracting it.
+
+| Platform | Archive |
+| --- | --- |
+| Linux x86-64 (glibc) | `extwatch-v1.0.0-x86_64-unknown-linux-gnu.tar.gz` |
+| macOS (Intel and Apple silicon) | `extwatch-v1.0.0-universal-apple-darwin.tar.gz` |
+| Windows x86-64 | `extwatch-v1.0.0-x86_64-pc-windows-msvc.tar.gz` |
+
+**Linux or macOS** · Run in a fresh download directory.
+
+```sh
+# Linux
+sha256sum -c extwatch-v1.0.0-x86_64-unknown-linux-gnu.tar.gz.sha256
+
+# macOS
+shasum -a 256 -c extwatch-v1.0.0-universal-apple-darwin.tar.gz.sha256
+```
+
+After the check prints `OK`, extract your platform's archive and run `./extwatch --version`.
+
+**Windows PowerShell**
+
+```powershell
+$file = "extwatch-v1.0.0-x86_64-pc-windows-msvc.tar.gz"
+$expected = ((Get-Content "$file.sha256") -split '\s+')[0]
+if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw "Checksum mismatch" }
+tar -xzf $file
+.\extwatch.exe --version
+```
+
+## Try it without a browser profile
+
+From a checkout of this repository with stable Rust installed, compare the two synthetic fixtures.
+
+```bash
+cargo run --locked -p extwatch-cli -- inspect tests/fixtures/benign_ext --format json
+cargo run --locked -p extwatch-cli -- inspect tests/fixtures/suspicious_ext --format sarif --fail-on high
+```
+
+The first command reports a risk score of 0. The second reports findings including
+`EW201` and exits with status 1 because a finding reaches the threshold. Without
+`--fail-on`, findings alone do not fail an inspection. Check stderr for input errors.
+
+## GitHub Actions
+
+This example checks an extension in the `extension/` directory of your repository.
+The action builds from source with Cargo, so installation needs network access.
+The inspection itself runs offline.
+
+```yaml
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: abhishekascodes/extwatch/action@e2910e09bf377514e8c27f79a80a5d6ae5985c7a
+        with:
+          path: extension/
+          format: text
+          fail-on: high
+```
 
 ## Commands
 
@@ -38,8 +116,8 @@ extwatch scan --allowlist allowlist.json
 ## Build from Source
 
 ```bash
-cargo build --release -p extwatch-cli
-cargo test --workspace
+cargo build --locked --release -p extwatch-cli
+cargo test --workspace --locked
 ```
 
 ## Security & Rules

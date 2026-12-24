@@ -54,8 +54,8 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             bin: extwatch
-          - os: macos-latest
-            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: universal-apple-darwin
             bin: extwatch
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -68,11 +68,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
           toolchain: stable
-          targets: ${{ matrix.target }}
-      - name: Test and build from the locked dependencies
+      - name: Test the tagged workspace
+        run: cargo test --workspace --locked
+      - name: Build the native executable
+        if: runner.os != 'macOS'
+        run: cargo build --release --locked --target ${{ matrix.target }} -p extwatch-cli
+      - name: Build and verify both macOS architectures
+        if: runner.os == 'macOS'
+        shell: bash
         run: |
-          cargo test --workspace --locked --target ${{ matrix.target }}
-          cargo build --release --locked --target ${{ matrix.target }} -p extwatch-cli
+          set -euo pipefail
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          for arch in x86_64 aarch64; do
+            cargo build --locked --release --target "$arch-apple-darwin" -p extwatch-cli
+          done
+          mkdir -p target/universal-apple-darwin/release
+          out=target/universal-apple-darwin/release/extwatch
+          lipo -create target/{x86_64,aarch64}-apple-darwin/release/extwatch -output "$out"
+          lipo "$out" -verify_arch x86_64 arm64
+          codesign --force --sign - "$out"
+          codesign --verify --strict --all-architectures "$out"
       - name: Smoke-test and package the binary
         shell: bash
         env:
@@ -108,7 +123,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for target in x86_64-unknown-linux-gnu aarch64-apple-darwin x86_64-pc-windows-msvc; do
+          for target in x86_64-unknown-linux-gnu universal-apple-darwin x86_64-pc-windows-msvc; do
             archive="extwatch-$TAG-$target.tar.gz"
             tar -tzf "$archive"
             sha256sum "$archive" > "$archive.sha256"
