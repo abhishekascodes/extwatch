@@ -1,0 +1,24 @@
+[package]
+name = "extwatch-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Read-only, zero-network browser extension security auditor, CRX3/ZIP guard, and oxc_parser AST analyzer."
+
+[dependencies]
+oxc_allocator.workspace = true
+oxc_ast.workspace = true
+oxc_parser.workspace = true
+oxc_span.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+zip.workspace = true
+thiserror.workspace = true
+walkdir.workspace = true
+regex.workspace = true

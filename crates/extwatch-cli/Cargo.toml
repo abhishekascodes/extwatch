@@ -1,0 +1,21 @@
+[package]
+name = "extwatch-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Single-binary CLI for auditing browser extensions offline across Chrome, Edge, Brave, Chromium, Vivaldi, and Firefox."
+
+[[bin]]
+name = "extwatch"
+path = "src/main.rs"
+
+[dependencies]
+extwatch-core = { path = "../extwatch-core" }
+clap.workspace = true
+anyhow.workspace = true
+serde_json.workspace = true

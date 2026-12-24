@@ -1,0 +1,6 @@
+/target
+extwatch-baseline.json
+*.crx
+*.xpi
+.DS_Store
+Thumbs.db

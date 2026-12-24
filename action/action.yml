@@ -1,0 +1,30 @@
+name: "extwatch"
+description: "Audit browser extensions offline with CRX3/ZIP safety checks and oxc_parser JS AST analysis."
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  path:
+    description: "Path to unpacked extension directory, .crx, .xpi, or .zip archive."
+    required: true
+  format:
+    description: "Output format: text, json, markdown, or sarif."
+    required: false
+    default: "sarif"
+  fail-on:
+    description: "Fail the step when any finding meets or exceeds this severity (info|low|medium|high|critical)."
+    required: false
+    default: "high"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Run extwatch inspect
+      shell: bash
+      run: |
+        cargo run --release --manifest-path "${{ github.action_path }}/Cargo.toml" -p extwatch-cli -- \
+          inspect "${{ inputs.path }}" --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}"
