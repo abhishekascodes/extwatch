@@ -33,13 +33,20 @@ fn benign_fixture_ignores_comments_and_stays_clean() {
 
 #[test]
 fn suspicious_fixture_detects_manifest_ast_and_exfil() {
-    let audit = inspect_path(&fixture("suspicious_ext"), None, None, None).expect("inspect suspicious");
+    let audit =
+        inspect_path(&fixture("suspicious_ext"), None, None, None).expect("inspect suspicious");
     let rules: BTreeSet<&str> = audit.findings.iter().map(|f| f.rule_id.as_str()).collect();
-    assert!(rules.contains("EW010"), "expected cookies permission finding");
+    assert!(
+        rules.contains("EW010"),
+        "expected cookies permission finding"
+    );
     assert!(rules.contains("EW020"), "expected <all_urls> finding");
     assert!(rules.contains("EW030"), "expected unsafe-eval CSP finding");
     assert!(rules.contains("EW201"), "expected eval AST sink");
-    assert!(rules.contains("EW220"), "expected exfiltration correlation finding");
+    assert!(
+        rules.contains("EW220"),
+        "expected exfiltration correlation finding"
+    );
     assert!(audit.outbound_domains.contains("collector.example.net"));
     assert_eq!(audit.risk_score, 100);
 }
@@ -51,7 +58,10 @@ fn zip_slip_paths_are_rejected() {
     assert!(validate_entry_path("/etc/passwd").is_err());
     assert!(validate_entry_path("a\\..\\b.js").is_err());
     assert!(validate_entry_path("bad\0name.js").is_err());
-    assert_eq!(validate_entry_path("js/background.js").unwrap(), "js/background.js");
+    assert_eq!(
+        validate_entry_path("js/background.js").unwrap(),
+        "js/background.js"
+    );
 }
 
 #[test]
@@ -67,13 +77,27 @@ fn crx3_polyglot_header_is_flagged() {
     let (offset, version, findings) = strip_crx_header(&bytes).expect("strip crx3");
     assert_eq!(version, Some(3));
     assert_eq!(offset, 12 + fake_header.len());
-    assert!(findings.iter().any(|f| f.rule_id == "EW101" && f.severity == Severity::Critical));
+    assert!(findings
+        .iter()
+        .any(|f| f.rule_id == "EW101" && f.severity == Severity::Critical));
 }
 
 #[test]
 fn baseline_diff_flags_silent_update_drift() {
-    let benign = inspect_path(&fixture("benign_ext"), Some("chrome".into()), Some("Default".into()), Some("abc".into())).unwrap();
-    let updated = inspect_path(&fixture("suspicious_ext"), Some("chrome".into()), Some("Default".into()), Some("abc".into())).unwrap();
+    let benign = inspect_path(
+        &fixture("benign_ext"),
+        Some("chrome".into()),
+        Some("Default".into()),
+        Some("abc".into()),
+    )
+    .unwrap();
+    let updated = inspect_path(
+        &fixture("suspicious_ext"),
+        Some("chrome".into()),
+        Some("Default".into()),
+        Some("abc".into()),
+    )
+    .unwrap();
 
     let b0 = Baseline::from_report(&ScanReport::new(vec![benign]));
     let b1 = Baseline::from_report(&ScanReport::new(vec![updated]));
@@ -126,13 +150,20 @@ fn localized_manifest_name_resolves_from_locales() {
         "_locales/en/messages.json".to_string(),
         br#"{"appName":{"message":"My Localized Extension"}}"#.to_vec(),
     );
-    let resolved = extwatch_core::manifest::resolve_localized_name("__MSG_appName__", Some("en"), &files);
+    let resolved =
+        extwatch_core::manifest::resolve_localized_name("__MSG_appName__", Some("en"), &files);
     assert_eq!(resolved, "My Localized Extension");
 }
 
 #[test]
 fn allowlist_suppresses_specific_rule_and_recomputes_score() {
-    let mut audit = inspect_path(&fixture("suspicious_ext"), None, None, Some("ext123".into())).unwrap();
+    let mut audit = inspect_path(
+        &fixture("suspicious_ext"),
+        None,
+        None,
+        Some("ext123".into()),
+    )
+    .unwrap();
     let before_score = audit.risk_score;
     let al = extwatch_core::allowlist::Allowlist {
         suppressed_extensions: BTreeSet::new(),
@@ -144,7 +175,10 @@ fn allowlist_suppresses_specific_rule_and_recomputes_score() {
         }],
     };
     assert!(al.apply(&mut audit));
-    assert!(audit.findings.iter().all(|f| f.rule_id != "EW020" && f.rule_id != "EW201"));
+    assert!(audit
+        .findings
+        .iter()
+        .all(|f| f.rule_id != "EW020" && f.rule_id != "EW201"));
     assert!(audit.risk_score <= before_score);
 }
 

@@ -16,25 +16,61 @@ pub struct ManifestAnalysis {
 }
 
 const HIGH_RISK_PERMISSIONS: &[(&str, &str)] = &[
-    ("cookies", "Full read/write access to browser cookies and session tokens."),
-    ("debugger", "Chrome Debugger API access can inspect and modify any tab."),
-    ("webRequestBlocking", "Can intercept, block, and alter all HTTP/HTTPS traffic."),
-    ("proxy", "Can redirect all browser traffic through an arbitrary proxy."),
-    ("nativeMessaging", "Can communicate with native executables on the host OS."),
-    ("management", "Can inspect, enable, disable, or uninstall other extensions."),
-    ("privacy", "Can weaken browser privacy and security settings."),
-    ("downloads", "Can trigger and inspect arbitrary file downloads."),
+    (
+        "cookies",
+        "Full read/write access to browser cookies and session tokens.",
+    ),
+    (
+        "debugger",
+        "Chrome Debugger API access can inspect and modify any tab.",
+    ),
+    (
+        "webRequestBlocking",
+        "Can intercept, block, and alter all HTTP/HTTPS traffic.",
+    ),
+    (
+        "proxy",
+        "Can redirect all browser traffic through an arbitrary proxy.",
+    ),
+    (
+        "nativeMessaging",
+        "Can communicate with native executables on the host OS.",
+    ),
+    (
+        "management",
+        "Can inspect, enable, disable, or uninstall other extensions.",
+    ),
+    (
+        "privacy",
+        "Can weaken browser privacy and security settings.",
+    ),
+    (
+        "downloads",
+        "Can trigger and inspect arbitrary file downloads.",
+    ),
     ("history", "Full read access to browsing history."),
     ("clipboardRead", "Can silently read clipboard contents."),
-    ("browsingData", "Can wipe cookies, history, and cached site data."),
+    (
+        "browsingData",
+        "Can wipe cookies, history, and cached site data.",
+    ),
 ];
 
 const MEDIUM_RISK_PERMISSIONS: &[(&str, &str)] = &[
     ("tabs", "Can read tab URLs and titles across open windows."),
     ("webRequest", "Can observe network requests and headers."),
-    ("scripting", "Can inject scripts dynamically into matched pages."),
-    ("declarativeNetRequest", "Can block or redirect matching network requests."),
-    ("identity", "Can request OAuth tokens via browser identity APIs."),
+    (
+        "scripting",
+        "Can inject scripts dynamically into matched pages.",
+    ),
+    (
+        "declarativeNetRequest",
+        "Can block or redirect matching network requests.",
+    ),
+    (
+        "identity",
+        "Can request OAuth tokens via browser identity APIs.",
+    ),
     ("topSites", "Can read frequently visited websites."),
     ("bookmarks", "Can read and modify user bookmarks."),
 ];
@@ -116,7 +152,11 @@ pub fn analyze_manifest(raw: &[u8]) -> Result<ManifestAnalysis, serde_json::Erro
 
     // Evaluate broad host permissions
     for host in &out.host_permissions {
-        if host == "<all_urls>" || host == "*://*/*" || host == "http://*/*" || host == "https://*/*" {
+        if host == "<all_urls>"
+            || host == "*://*/*"
+            || host == "http://*/*"
+            || host == "https://*/*"
+        {
             out.findings.push(Finding {
                 rule_id: "EW020".into(),
                 severity: Severity::High,
@@ -131,7 +171,11 @@ pub fn analyze_manifest(raw: &[u8]) -> Result<ManifestAnalysis, serde_json::Erro
     // Check externally_connectable
     if let Some(ext) = val.get("externally_connectable").and_then(Value::as_object) {
         if let Some(matches) = ext.get("matches").and_then(Value::as_array) {
-            if matches.iter().filter_map(Value::as_str).any(|m| m.contains("*://*/*") || m == "<all_urls>") {
+            if matches
+                .iter()
+                .filter_map(Value::as_str)
+                .any(|m| m.contains("*://*/*") || m == "<all_urls>")
+            {
                 out.findings.push(Finding {
                     rule_id: "EW021".into(),
                     severity: Severity::High,
@@ -159,7 +203,8 @@ pub fn analyze_manifest(raw: &[u8]) -> Result<ManifestAnalysis, serde_json::Erro
                 rule_id: "EW030".into(),
                 severity: Severity::Critical,
                 title: "CSP permits 'unsafe-eval'".into(),
-                detail: "Allows dynamic eval() / new Function() execution inside extension pages.".into(),
+                detail: "Allows dynamic eval() / new Function() execution inside extension pages."
+                    .into(),
                 file: "manifest.json".into(),
                 line: None,
             });

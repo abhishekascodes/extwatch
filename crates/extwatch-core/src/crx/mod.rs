@@ -59,7 +59,8 @@ pub fn strip_crx_header(bytes: &[u8]) -> Result<(usize, Option<u32>, Vec<Finding
     let version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
     match version {
         3 => {
-            let header_len = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]) as usize;
+            let header_len =
+                u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]) as usize;
             let zip_offset = 12usize
                 .checked_add(header_len)
                 .ok_or_else(|| ExtwatchError::InvalidCrx("CRX3 header length overflow".into()))?;
@@ -69,7 +70,9 @@ pub fn strip_crx_header(bytes: &[u8]) -> Result<(usize, Option<u32>, Vec<Finding
                 ));
             }
             let header_slice = &bytes[12..zip_offset];
-            if contains_bytes(header_slice, ZIP64_EOCD_SIG) || contains_bytes(header_slice, ZIP_EOCD_SIG) {
+            if contains_bytes(header_slice, ZIP64_EOCD_SIG)
+                || contains_bytes(header_slice, ZIP_EOCD_SIG)
+            {
                 findings.push(Finding {
                     rule_id: "EW101".into(),
                     severity: Severity::Critical,
@@ -162,10 +165,12 @@ pub fn read_extension_archive(bytes: &[u8]) -> Result<ParsedArchive> {
         }
         let mut buf = Vec::new();
         let mut limited = entry.take(MAX_ENTRY_BYTES + 1);
-        limited.read_to_end(&mut buf).map_err(|source| ExtwatchError::Io {
-            path: safe_name.clone(),
-            source,
-        })?;
+        limited
+            .read_to_end(&mut buf)
+            .map_err(|source| ExtwatchError::Io {
+                path: safe_name.clone(),
+                source,
+            })?;
         if (buf.len() as u64) > MAX_ENTRY_BYTES {
             return Err(ExtwatchError::ArchiveLimitExceeded(format!(
                 "Entry '{safe_name}' exceeded decompressed limit of {MAX_ENTRY_BYTES} bytes"

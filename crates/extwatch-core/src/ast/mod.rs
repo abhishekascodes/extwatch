@@ -108,7 +108,14 @@ impl<'a, 'b> Walker<'a, 'b> {
         }
     }
 
-    fn push_sink(&mut self, rule_id: &str, severity: Severity, sink: &str, detail: &str, offset: u32) {
+    fn push_sink(
+        &mut self,
+        rule_id: &str,
+        severity: Severity,
+        sink: &str,
+        detail: &str,
+        offset: u32,
+    ) {
         self.out.ast_sinks.insert(sink.to_string());
         self.out.findings.push(Finding {
             rule_id: rule_id.to_string(),

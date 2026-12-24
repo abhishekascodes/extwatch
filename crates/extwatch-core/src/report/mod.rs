@@ -6,7 +6,10 @@ pub fn format_scan_text(report: &ScanReport) -> String {
     if report.extensions.is_empty() {
         return "extwatch: no browser extensions found.".to_string();
     }
-    let mut out = format!("extwatch: audited {} extension(s)\n\n", report.extensions.len());
+    let mut out = format!(
+        "extwatch: audited {} extension(s)\n\n",
+        report.extensions.len()
+    );
     for ext in &report.extensions {
         let loc = match (&ext.browser, &ext.profile) {
             (Some(b), Some(p)) => format!("{b}/{p}"),
@@ -106,8 +109,15 @@ pub fn format_diff_text(diff: &DiffReport) -> String {
     }
     let mut out = format!("extwatch diff: {} drift event(s)\n\n", diff.drift.len());
     for d in &diff.drift {
-        let tag = if d.high_risk { "HIGH-RISK" } else { "INFO     " };
-        out.push_str(&format!("  [{tag}] {} ({}) — {}\n", d.name, d.kind, d.detail));
+        let tag = if d.high_risk {
+            "HIGH-RISK"
+        } else {
+            "INFO     "
+        };
+        out.push_str(&format!(
+            "  [{tag}] {} ({}) — {}\n",
+            d.name, d.kind, d.detail
+        ));
     }
     out
 }

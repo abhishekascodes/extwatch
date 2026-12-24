@@ -126,11 +126,8 @@ fn audit_file_map(
     if let Some(manifest_bytes) = files.get("manifest.json") {
         match manifest::analyze_manifest(manifest_bytes) {
             Ok(m) => {
-                audit.name = manifest::resolve_localized_name(
-                    &m.name,
-                    m.default_locale.as_deref(),
-                    &files,
-                );
+                audit.name =
+                    manifest::resolve_localized_name(&m.name, m.default_locale.as_deref(), &files);
                 audit.version = m.version;
                 audit.manifest_version = m.manifest_version;
                 audit.permissions = m.permissions;
@@ -182,7 +179,12 @@ pub fn scan_local_profiles(browser_filter: Option<&str>) -> ScanReport {
     let discovered = profiles::discover_installed_extensions(browser_filter);
     let mut audits = Vec::with_capacity(discovered.len());
     for ext in discovered {
-        if let Ok(audit) = inspect_path(&ext.path, Some(ext.browser), Some(ext.profile), Some(ext.id)) {
+        if let Ok(audit) = inspect_path(
+            &ext.path,
+            Some(ext.browser),
+            Some(ext.profile),
+            Some(ext.id),
+        ) {
             audits.push(audit);
         }
     }

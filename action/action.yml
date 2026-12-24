@@ -21,10 +21,15 @@ runs:
   using: "composite"
   steps:
     - name: Install Rust toolchain
-      uses: dtolnay/rust-toolchain@stable
-
+      uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
+      with:
+        toolchain: stable
     - name: Run extwatch inspect
       shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_THRESHOLD: ${{ inputs.fail-on }}
       run: |
-        cargo run --release --manifest-path "${{ github.action_path }}/Cargo.toml" -p extwatch-cli -- \
-          inspect "${{ inputs.path }}" --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}"
+        cargo run --quiet --locked --release --manifest-path "$GITHUB_ACTION_PATH/../Cargo.toml" -p extwatch-cli -- \
+          inspect --format "$INPUT_FORMAT" --fail-on "$INPUT_THRESHOLD" -- "$INPUT_PATH"

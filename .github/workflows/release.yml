@@ -3,15 +3,50 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag on main (e.g. v1.0.0)"
+        required: true
+        type: string
 
 permissions: {}
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify tag and resolve the exact source commit
+        id: resolve
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" origin/main
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
   build:
-    name: Release (${{ matrix.target }})
+    needs: source
+    name: Test and package (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -25,31 +60,71 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             bin: extwatch.exe
-
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-
-      - uses: dtolnay/rust-toolchain@stable
+          ref: ${{ needs.source.outputs.commit }}
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
+      - name: Test and build from the locked dependencies
+        run: |
+          cargo test --workspace --locked --target ${{ matrix.target }}
+          cargo build --release --locked --target ${{ matrix.target }} -p extwatch-cli
+      - name: Smoke-test and package the binary
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          BIN: ${{ matrix.bin }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp "target/$TARGET/release/$BIN" LICENSE README.md dist/
+          version=$("dist/$BIN" --version | tr -d '\r')
+          [[ "$version" == "extwatch ${TAG#v}" ]]
+          "dist/$BIN" inspect tests/fixtures/benign_ext --format json --fail-on low
+          tar -czf "extwatch-$TAG-$TARGET.tar.gz" -C dist "$BIN" LICENSE README.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: archive-${{ matrix.target }}
+          path: extwatch-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
-      - name: Build release binary
-        run: cargo build --release --locked --target ${{ matrix.target }} -p extwatch-cli
-
-      - name: Package archive & SHA-256
+  publish:
+    needs: [source, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: archive-*
+          merge-multiple: true
+      - name: Check archive contents and compute SHA-256 checksums
         shell: bash
         run: |
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/
-          ARCHIVE="extwatch-${{ github.ref_name }}-${{ matrix.target }}.tar.gz"
-          tar -czf "$ARCHIVE" -C dist "${{ matrix.bin }}"
-          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
-
-      - name: Upload release asset
-        uses: softprops/action-gh-release@c062e08bd532815e2082a85e87e3efb3c3e31567 # v2
-        with:
-          files: |
-            *.tar.gz
-            *.tar.gz.sha256
+          set -euo pipefail
+          for target in x86_64-unknown-linux-gnu aarch64-apple-darwin x86_64-pc-windows-msvc; do
+            archive="extwatch-$TAG-$target.tar.gz"
+            tar -tzf "$archive"
+            sha256sum "$archive" > "$archive.sha256"
+            sha256sum -c "$archive.sha256"
+          done
+      - name: Publish all platforms together without replacing existing assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.source.outputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" == "$COMMIT" ]]
+          if gh release view "$TAG" >/dev/null; then
+            gh release upload "$TAG" *.tar.gz *.sha256
+          else
+            gh release create "$TAG" --verify-tag --generate-notes *.tar.gz *.sha256
+          fi

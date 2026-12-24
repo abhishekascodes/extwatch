@@ -131,7 +131,11 @@ fn browser_filter(browser: &str) -> Option<&str> {
     }
 }
 
-fn emit_scan(report: &ScanReport, format: OutputFormat, fail_on: Option<String>) -> Result<ExitCode> {
+fn emit_scan(
+    report: &ScanReport,
+    format: OutputFormat,
+    fail_on: Option<String>,
+) -> Result<ExitCode> {
     let rendered = match format {
         OutputFormat::Text => format_scan_text(report),
         OutputFormat::Json => format_scan_json(report),
@@ -230,12 +234,20 @@ fn main() -> Result<ExitCode> {
             }
             let id = rule_id.unwrap();
             let Some(rule) = lookup_rule(&id) else {
-                anyhow::bail!("Unknown rule ID '{id}'. Run 'extwatch explain --all' to list rules.");
+                anyhow::bail!(
+                    "Unknown rule ID '{id}'. Run 'extwatch explain --all' to list rules."
+                );
             };
             if json {
                 println!("{}", serde_json::to_string_pretty(rule)?);
             } else {
-                println!("{} — {} [{} | {}]", rule.id, rule.title, rule.severity.as_str().to_uppercase(), rule.cwe);
+                println!(
+                    "{} — {} [{} | {}]",
+                    rule.id,
+                    rule.title,
+                    rule.severity.as_str().to_uppercase(),
+                    rule.cwe
+                );
                 println!("\nDescription:\n  {}", rule.description);
                 println!("\nRemediation:\n  {}", rule.remediation);
             }
